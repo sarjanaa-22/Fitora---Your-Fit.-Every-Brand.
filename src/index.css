@@ -1,0 +1,338 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-ivory: #FAF8F4;
+  --color-sand: #F2EDE4;
+  --color-stone: #E6DFD3;
+  --color-charcoal: #1C1917;
+  --color-umber: #78563C;
+  --color-umber-dark: #5C402B;
+  --color-bronze: #C8A684;
+  --color-muted: #6B655E;
+}
+
+:root {
+  --fitora-bg: #FAF8F4;
+  --fitora-surface: #FFFFFF;
+  --fitora-surface-alt: #F2EDE4;
+  --fitora-border: #E6DFD3;
+  --fitora-border-strong: #D5C8B6;
+  --fitora-ink: #1C1917;
+  --fitora-ink-muted: #6B655E;
+  --fitora-accent: #78563C;
+  --fitora-accent-hover: #5C402B;
+  --fitora-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --fitora-ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.dark {
+  --fitora-bg: #141210;
+  --fitora-surface: #1C1815;
+  --fitora-surface-alt: #231E1A;
+  --fitora-border: #332C25;
+  --fitora-border-strong: #4A4036;
+  --fitora-ink: #FAF8F4;
+  --fitora-ink-muted: #B2A79C;
+  --fitora-accent: #C8A684;
+  --fitora-accent-hover: #D8BA9B;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    color-scheme: light;
+    background-color: var(--fitora-bg);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  h1, h2, h3, .font-editorial {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--fitora-accent);
+    outline-offset: 2px;
+  }
+
+  /* Refined scrollbars matching warm editorial palette */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(120, 86, 60, 0.25);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(120, 86, 60, 0.42);
+  }
+  html.dark ::-webkit-scrollbar-thumb {
+    background: rgba(200, 166, 132, 0.24);
+  }
+  html.dark ::-webkit-scrollbar-thumb:hover {
+    background: rgba(200, 166, 132, 0.42);
+  }
+}
+
+/* ── Editorial Motion Keyframes (GPU-composited transform & opacity only) ── */
+
+@keyframes fitora-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fitora-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fitora-step-swap {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fitora-msg-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fitora-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fitora-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fitora-typing-dot {
+  0%, 80%, 100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes fitora-check-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fitora-hero-image {
+  from {
+    opacity: 0.01;
+    transform: scale(1.03);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.fitora-fade-in {
+  animation: fitora-fade-up 0.38s var(--fitora-ease) both;
+}
+
+.fitora-page-enter {
+  animation: fitora-page-enter 0.36s var(--fitora-ease) both;
+}
+
+.fitora-step-swap {
+  animation: fitora-step-swap 0.28s var(--fitora-ease) both;
+}
+
+.fitora-msg-enter {
+  animation: fitora-msg-enter 0.26s var(--fitora-ease) both;
+}
+
+.fitora-dropdown-in {
+  animation: fitora-dropdown-in 0.18s var(--fitora-ease) both;
+  transform-origin: top right;
+}
+
+.fitora-drawer-in {
+  animation: fitora-drawer-in 0.24s var(--fitora-ease) both;
+}
+
+.fitora-check-pop {
+  animation: fitora-check-pop 0.3s var(--fitora-ease) both;
+}
+
+.fitora-hero-image {
+  animation: fitora-hero-image 0.9s var(--fitora-ease) both;
+}
+
+/* Refined navigation underline animation */
+.fitora-nav-link {
+  position: relative;
+}
+.fitora-nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 1.5px;
+  background-color: var(--fitora-accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 220ms var(--fitora-ease);
+}
+.fitora-nav-link:hover::after,
+.fitora-nav-link[data-active="true"]::after {
+  transform: scaleX(1);
+}
+
+/* Tactile hover & press micro-interactions */
+.fitora-card-hover {
+  transition: transform 260ms var(--fitora-ease),
+              border-color 220ms var(--fitora-ease),
+              box-shadow 260ms var(--fitora-ease);
+}
+.fitora-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: var(--fitora-border-strong);
+  box-shadow: 0 12px 32px -18px rgba(28, 25, 23, 0.16);
+}
+html.dark .fitora-card-hover:hover {
+  box-shadow: 0 14px 34px -18px rgba(0, 0, 0, 0.55);
+}
+
+.fitora-img-zoom img {
+  transition: transform 700ms var(--fitora-ease);
+}
+.fitora-img-zoom:hover img {
+  transform: scale(1.035);
+}
+
+.fitora-arrow-link svg {
+  transition: transform 200ms var(--fitora-ease);
+}
+.fitora-arrow-link:hover svg {
+  transform: translateX(3px);
+}
+
+.fitora-pressable {
+  transition: transform 140ms var(--fitora-ease),
+              opacity 160ms var(--fitora-ease),
+              background-color 180ms var(--fitora-ease),
+              border-color 180ms var(--fitora-ease),
+              color 180ms var(--fitora-ease);
+}
+.fitora-pressable:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+/* Smooth FAQ / accordion reveal using CSS grid-template-rows */
+.fitora-accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 280ms var(--fitora-ease), opacity 220ms var(--fitora-ease);
+  opacity: 0;
+}
+.fitora-accordion[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.fitora-accordion > div {
+  overflow: hidden;
+}
+
+/* Editorial scroll-reveal states */
+.fitora-reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.6s var(--fitora-ease), transform 0.6s var(--fitora-ease);
+  will-change: opacity, transform;
+}
+.fitora-reveal[data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* GPU-friendly horizontal bar fill */
+.fitora-bar-fill {
+  transform-origin: left center;
+  transition: transform 700ms var(--fitora-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .fitora-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

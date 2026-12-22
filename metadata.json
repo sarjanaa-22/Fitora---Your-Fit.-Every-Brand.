@@ -1,0 +1,6 @@
+{
+  "name": "FITORA",
+  "description": "FITORA — Your Fit. Every Brand. Universal clothing size recommendation and fashion discovery platform across Indian and international brands.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

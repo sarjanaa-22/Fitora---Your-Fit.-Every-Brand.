@@ -1,0 +1,127 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and sizing preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 254 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "preferredUnit": { "type": "string", "enum": ["cm", "in"] },
+        "fitPreference": { "type": "string", "enum": ["Slim", "Regular", "Relaxed"] },
+        "genderFocus": { "type": "string", "enum": ["Men", "Women", "All"] },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "preferredUnit", "fitPreference", "role", "createdAt", "updatedAt"]
+    },
+    "BodyMeasurement": {
+      "title": "BodyMeasurement",
+      "description": "Private body measurements normalized in centimetres with unit preference.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "unit": { "type": "string", "enum": ["cm", "in"] },
+        "heightCm": { "type": "number" },
+        "weightKg": { "type": "number" },
+        "chestCm": { "type": "number" },
+        "waistCm": { "type": "number" },
+        "hipsCm": { "type": "number" },
+        "shoulderCm": { "type": "number" },
+        "inseamCm": { "type": "number" },
+        "completionPct": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "unit", "completionPct", "updatedAt"]
+    },
+    "SavedProduct": {
+      "title": "SavedProduct",
+      "description": "User bookmarked fashion product with computed size snapshot.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "maxLength": 200 },
+        "brandName": { "type": "string", "maxLength": 120 },
+        "platformName": { "type": "string", "maxLength": 120 },
+        "officialUrl": { "type": "string", "maxLength": 500 },
+        "priceDisplay": { "type": "string", "maxLength": 60 },
+        "recommendedSize": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "productId", "productName", "brandName", "platformName", "officialUrl", "createdAt"]
+    },
+    "RecommendationRecord": {
+      "title": "RecommendationRecord",
+      "description": "Saved or historical brand size recommendation generated for a user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "brandId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "brandName": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 80 },
+        "fitPreference": { "type": "string", "enum": ["Slim", "Regular", "Relaxed"] },
+        "recommendedSize": { "type": "string", "maxLength": 40 },
+        "alternativeSize": { "type": "string", "maxLength": 40 },
+        "confidencePct": { "type": "number" },
+        "confidenceLabel": { "type": "string", "maxLength": 40 },
+        "explanation": { "type": "string", "maxLength": 600 },
+        "isPinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "brandId", "brandName", "category", "fitPreference", "recommendedSize", "confidencePct", "explanation", "isPinned", "createdAt"]
+    },
+    "RecentlyViewed": {
+      "title": "RecentlyViewed",
+      "description": "User recently viewed product record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "viewedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "productId", "viewedAt"]
+    },
+    "AdminCatalogEntity": {
+      "title": "AdminCatalogEntity",
+      "description": "Admin-managed brands, platforms, categories, products, and size chart overrides.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "entityType": { "type": "string", "enum": ["brand", "platform", "brand_platform", "category", "product", "size_chart"] },
+        "payload": { "type": "object" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "entityType", "payload", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/user_profiles/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile documents keyed by Firebase Auth UID."
+    },
+    "/body_measurements/{userId}": {
+      "schema": { "$ref": "#/entities/BodyMeasurement" },
+      "description": "User body measurements keyed by Firebase Auth UID."
+    },
+    "/saved_products/{savedId}": {
+      "schema": { "$ref": "#/entities/SavedProduct" },
+      "description": "User saved/bookmarked products."
+    },
+    "/recommendation_history/{recordId}": {
+      "schema": { "$ref": "#/entities/RecommendationRecord" },
+      "description": "User brand size recommendation history."
+    },
+    "/recently_viewed/{viewId}": {
+      "schema": { "$ref": "#/entities/RecentlyViewed" },
+      "description": "User recently viewed products."
+    },
+    "/catalog_overrides/{entryId}": {
+      "schema": { "$ref": "#/entities/AdminCatalogEntity" },
+      "description": "Admin-managed catalog additions and updates."
+    }
+  }
+}

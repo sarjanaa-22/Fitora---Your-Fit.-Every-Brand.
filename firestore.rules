@@ -1,0 +1,242 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core identity and validation primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'sarju.sn22@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptionalMetric(data, key, minVal, maxVal) {
+      return !(key in data) || data[key] == null || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    // Entity validation helpers
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'preferredUnit', 'fitPreference', 'genderFocus', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'preferredUnit', 'fitPreference', 'genderFocus', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.preferredUnit in ['cm', 'in']
+        && data.fitPreference in ['Slim', 'Regular', 'Relaxed']
+        && data.genderFocus in ['Men', 'Women', 'All']
+        && data.role in ['user', 'admin']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBodyMeasurement(data) {
+      return data.keys().hasAll(['uid', 'unit', 'completionPct', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'unit', 'heightCm', 'weightKg', 'chestCm', 'waistCm', 'hipsCm', 'shoulderCm', 'inseamCm', 'completionPct', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.unit in ['cm', 'in']
+        && isOptionalMetric(data, 'heightCm', 40, 260)
+        && isOptionalMetric(data, 'weightKg', 10, 300)
+        && isOptionalMetric(data, 'chestCm', 35, 200)
+        && isOptionalMetric(data, 'waistCm', 30, 200)
+        && isOptionalMetric(data, 'hipsCm', 35, 220)
+        && isOptionalMetric(data, 'shoulderCm', 20, 90)
+        && isOptionalMetric(data, 'inseamCm', 25, 130)
+        && data.completionPct is number && data.completionPct >= 0 && data.completionPct <= 100
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedProduct(data) {
+      return data.keys().hasAll(['uid', 'productId', 'productName', 'brandName', 'platformName', 'officialUrl', 'priceDisplay', 'recommendedSize', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'productId', 'productName', 'brandName', 'platformName', 'officialUrl', 'priceDisplay', 'recommendedSize', 'createdAt'])
+        && isValidId(data.uid)
+        && isValidId(data.productId)
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 200
+        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 120
+        && data.platformName is string && data.platformName.size() >= 1 && data.platformName.size() <= 120
+        && data.officialUrl is string && data.officialUrl.size() >= 8 && data.officialUrl.size() <= 500 && data.officialUrl.matches('^https://.*')
+        && data.priceDisplay is string && data.priceDisplay.size() <= 60
+        && data.recommendedSize is string && data.recommendedSize.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRecommendation(data) {
+      return data.keys().hasAll(['uid', 'brandId', 'brandName', 'category', 'fitPreference', 'recommendedSize', 'alternativeSize', 'confidencePct', 'confidenceLabel', 'explanation', 'isPinned', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'brandId', 'brandName', 'category', 'fitPreference', 'recommendedSize', 'alternativeSize', 'confidencePct', 'confidenceLabel', 'explanation', 'isPinned', 'createdAt'])
+        && isValidId(data.uid)
+        && isValidId(data.brandId)
+        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 120
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && data.fitPreference in ['Slim', 'Regular', 'Relaxed']
+        && data.recommendedSize is string && data.recommendedSize.size() >= 1 && data.recommendedSize.size() <= 40
+        && data.alternativeSize is string && data.alternativeSize.size() <= 40
+        && data.confidencePct is number && data.confidencePct >= 0 && data.confidencePct <= 100
+        && data.confidenceLabel is string && data.confidenceLabel.size() >= 1 && data.confidenceLabel.size() <= 40
+        && data.explanation is string && data.explanation.size() >= 1 && data.explanation.size() <= 600
+        && data.isPinned is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRecentlyViewed(data) {
+      return data.keys().hasAll(['uid', 'productId', 'viewedAt'])
+        && data.keys().hasOnly(['uid', 'productId', 'viewedAt'])
+        && isValidId(data.uid)
+        && isValidId(data.productId)
+        && data.viewedAt is timestamp;
+    }
+
+    function isValidCatalogOverride(data) {
+      return data.keys().hasAll(['id', 'entityType', 'payload', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'entityType', 'payload', 'updatedBy', 'updatedAt'])
+        && isValidId(data.id)
+        && data.entityType in ['brand', 'platform', 'brand_platform', 'category', 'product', 'size_chart']
+        && data.payload is map && data.payload.size() <= 40
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    // 1. User profiles (PII isolated to owner or admin)
+    match /user_profiles/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().role == 'user'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredUnit', 'fitPreference', 'genderFocus', 'updatedAt'])) ||
+          isAdmin()
+        );
+      allow delete: if false;
+    }
+
+    // 2. Private body measurements
+    match /body_measurements/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidBodyMeasurement(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidBodyMeasurement(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['unit', 'heightCm', 'weightKg', 'chestCm', 'waistCm', 'hipsCm', 'shoulderCm', 'inseamCm', 'completionPct', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // 3. Saved products
+    match /saved_products/{savedId} {
+      allow get: if isValidId(savedId) && isVerified() && existing().uid == request.auth.uid;
+      allow list: if isVerified() && resource.data.uid == request.auth.uid;
+      allow create: if isValidId(savedId)
+        && isVerified()
+        && isValidSavedProduct(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(savedId) && isVerified() && existing().uid == request.auth.uid;
+    }
+
+    // 4. Recommendation history
+    match /recommendation_history/{recordId} {
+      allow get: if isValidId(recordId) && isVerified() && existing().uid == request.auth.uid;
+      allow list: if isVerified() && resource.data.uid == request.auth.uid;
+      allow create: if isValidId(recordId)
+        && isVerified()
+        && isValidRecommendation(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(recordId)
+        && isVerified()
+        && existing().uid == request.auth.uid
+        && isValidRecommendation(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isPinned']);
+      allow delete: if isValidId(recordId) && isVerified() && existing().uid == request.auth.uid;
+    }
+
+    // 5. Recently viewed products
+    match /recently_viewed/{viewId} {
+      allow get: if isValidId(viewId) && isVerified() && existing().uid == request.auth.uid;
+      allow list: if isVerified() && resource.data.uid == request.auth.uid;
+      allow create: if isValidId(viewId)
+        && isVerified()
+        && isValidRecentlyViewed(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().viewedAt == request.time;
+      allow update: if isValidId(viewId)
+        && isVerified()
+        && existing().uid == request.auth.uid
+        && isValidRecentlyViewed(incoming())
+        && incoming().uid == existing().uid
+        && incoming().productId == existing().productId
+        && incoming().viewedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['viewedAt']);
+      allow delete: if isValidId(viewId) && isVerified() && existing().uid == request.auth.uid;
+    }
+
+    // 6. Admin-managed catalog overrides (no PII)
+    match /catalog_overrides/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if true;
+      allow create: if isValidId(entryId)
+        && isAdmin()
+        && isValidCatalogOverride(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(entryId)
+        && isAdmin()
+        && isValidCatalogOverride(incoming())
+        && incoming().id == existing().id
+        && incoming().entityType == existing().entityType
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['payload', 'updatedBy', 'updatedAt']);
+      allow delete: if isValidId(entryId) && isAdmin();
+    }
+
+    // 7. Admin registry
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list, write: if false;
+    }
+  }
+}
